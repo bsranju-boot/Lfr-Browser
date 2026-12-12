@@ -1,0 +1,22 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# LFR Runtime Data & Caches
+data/
+*.db
+*.sqlite3
+
+# Packaging / Build Artifacts
+build/
+dist/
+*.spec.bak
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
