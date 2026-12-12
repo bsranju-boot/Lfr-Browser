@@ -1,8 +1,12 @@
-"""Dark HTML/CSS New-Tab and SearXNG Results UI served over the custom lfr:// scheme."""
+"""Frosted-glass New-Tab and dark SearXNG Results UI served over the lfr:// scheme."""
 
 from __future__ import annotations
 
 import html
+import mimetypes
+import sys
+from datetime import datetime
+from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, quote_plus, urlparse
 
@@ -25,7 +29,335 @@ def register_lfr_url_scheme() -> None:
     QWebEngineUrlScheme.registerScheme(scheme)
 
 
-_DARK_BASE_CSS = """
+def _default_wallpaper_path() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidate = Path(sys._MEIPASS) / "lfr" / "assets" / "wallpaper.jpg"  # type: ignore[attr-defined]
+        if candidate.exists():
+            return candidate
+    return Path(__file__).resolve().parent.parent / "assets" / "wallpaper.jpg"
+
+
+_GLASS_NEWTAB_CSS = """
+:root {
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(185, 220, 255, 0.16));
+  --glass-border: rgba(255, 255, 255, 0.36);
+  --glass-shadow: 0 18px 44px rgba(8, 22, 48, 0.28);
+  --text-light: #ffffff;
+  --text-soft: rgba(255, 255, 255, 0.82);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-light);
+}
+body {
+  background: #1875c4 url('lfr://wallpaper') center center / cover no-repeat fixed;
+  position: relative;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(10, 28, 56, 0.04) 0%, rgba(8, 20, 44, 0.24) 100%);
+  pointer-events: none;
+}
+.canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 36px 48px 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  align-items: start;
+}
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  box-shadow: var(--glass-shadow);
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Top-Left: Favorites Glass Dock */
+.favorites-card {
+  justify-self: start;
+  padding: 14px 18px 18px;
+  max-width: 520px;
+}
+.fav-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.fav-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.fav-tile:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Top-Right: To Do Glass Panel */
+.todo-card {
+  justify-self: end;
+  width: 315px;
+  min-height: 196px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(145deg, rgba(22, 130, 224, 0.48), rgba(255, 255, 255, 0.2));
+}
+.todo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.todo-pills {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pill {
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.todo-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+  max-height: 110px;
+  overflow-y: auto;
+}
+.todo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12.5px;
+}
+.todo-item a.task-link {
+  color: #ffffff;
+  text-decoration: none;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-item.done a.task-link {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.todo-del {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 0 4px;
+}
+.todo-del:hover { color: #ffffff; }
+.todo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.todo-add-form {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+.todo-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  padding: 5px 11px;
+  color: #ffffff;
+  font-size: 12px;
+  outline: none;
+}
+.todo-input::placeholder { color: rgba(255, 255, 255, 0.75); }
+.plus-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.plus-circle:hover { background: rgba(255, 255, 255, 0.38); }
+
+/* Bottom-Left: Recently Visited Glass Card */
+.recent-card {
+  grid-row: 3;
+  grid-column: 1;
+  justify-self: start;
+  align-self: end;
+  width: 215px;
+  min-height: 185px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.recent-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.recent-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.recent-link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-link:hover { background: rgba(255, 255, 255, 0.26); }
+
+/* Bottom-Right: Date Card + Compact Glass Search/Shield Bar */
+.bottom-right-wrap {
+  grid-row: 3;
+  grid-column: 2;
+  justify-self: end;
+  align-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+.date-card {
+  width: 158px;
+  height: 164px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(155deg, rgba(24, 152, 240, 0.68), rgba(168, 222, 255, 0.34));
+}
+.date-day {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+.date-num {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 4px 0;
+}
+.date-month {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.dock-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  min-width: 540px;
+  max-width: 680px;
+}
+.dock-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dock-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+}
+.dock-input::placeholder { color: rgba(255, 255, 255, 0.78); }
+.shield-chip {
+  background: rgba(16, 26, 44, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wp-btn {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 26, 44, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.wp-btn:hover { background: rgba(255, 255, 255, 0.28); }
+"""
+
+_DARK_RESULTS_CSS = """
 :root {
   --bg: #0b0f14;
   --surface: #121821;
@@ -48,57 +380,20 @@ body {
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.wrap { max-width: 920px; margin: 0 auto; padding: 36px 24px 64px; }
-.hero { text-align: center; padding-top: 48px; }
-.logo {
-  font-size: 52px; font-weight: 800; letter-spacing: 6px;
-  background: linear-gradient(135deg, #58a6ff, #3fb950);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  margin-bottom: 8px;
-}
-.subtitle { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
-.search-form {
-  display: flex; gap: 10px; max-width: 720px; margin: 0 auto 18px;
-}
+.wrap { max-width: 920px; margin: 0 auto; padding: 30px 24px 64px; }
+.topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.topbar-logo { font-weight: 800; font-size: 20px; letter-spacing: 3px; color: var(--accent); }
+.search-form { display: flex; gap: 10px; margin: 0; flex: 1; }
 .search-input {
-  flex: 1; padding: 14px 18px; border-radius: 12px;
+  flex: 1; padding: 12px 16px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface);
-  color: var(--text); font-size: 15px; outline: none;
+  color: var(--text); font-size: 14px; outline: none;
 }
 .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,166,255,0.18); }
 .search-btn {
-  padding: 0 22px; border-radius: 12px; border: none; cursor: pointer;
+  padding: 0 20px; border-radius: 12px; border: none; cursor: pointer;
   background: var(--accent); color: #081018; font-weight: 700; font-size: 14px;
 }
-.chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
-.chip {
-  padding: 5px 12px; border-radius: 999px; font-size: 12px;
-  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-  cursor: pointer;
-}
-.chip:hover { color: var(--text); border-color: var(--accent); }
-.stats-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px; margin: 28px 0;
-}
-.stat-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; padding: 16px;
-}
-.stat-val { font-size: 24px; font-weight: 700; color: var(--text); }
-.stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.bookmarks { margin-top: 28px; }
-.section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
-.bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.bm-card {
-  display: block; padding: 12px 14px; border-radius: 10px;
-  background: var(--surface); border: 1px solid var(--border);
-  color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.bm-card:hover { border-color: var(--accent); text-decoration: none; }
-.bm-url { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; }
-.topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
-.topbar-logo { font-weight: 800; font-size: 20px; letter-spacing: 3px; color: var(--accent); }
 .result-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
   padding: 16px 18px; margin-bottom: 12px;
@@ -124,6 +419,16 @@ a:hover { text-decoration: underline; }
 }
 """
 
+_DEFAULT_FAVORITES: tuple[tuple[str, str, str, str], ...] = (
+    ("YouTube", "https://www.youtube.com", "#ff0033", "▶"),
+    ("GitHub", "https://github.com", "#1f2328", "GH"),
+    ("Stack Overflow", "https://stackoverflow.com", "#f48024", "SO"),
+    ("DuckDuckGo", "https://duckduckgo.com", "#de5833", "DDG"),
+    ("Wikipedia", "https://en.wikipedia.org", "#2c3e50", "W"),
+    ("Reddit", "https://www.reddit.com", "#ff4500", "R"),
+    ("X", "https://x.com", "#0f1419", "𝕏"),
+)
+
 
 def render_newtab_html(
     stats: dict[str, object],
@@ -132,64 +437,119 @@ def render_newtab_html(
 ) -> str:
     blocked = int(stats.get("blocked_count", 0))
     mb_saved = float(stats.get("mb_saved", 0.0))
-    params_stripped = int(stats.get("params_stripped", 0))
-    https_upgrades = int(stats.get("https_upgrades", 0))
 
     bookmarks = [] if db.is_closed else db.list_bookmarks()[:8]
+    recent_items = [] if db.is_closed else db.search_history(limit=4)
+    todos: list[dict[str, object]] = (
+        [] if db.is_closed else (db.get_state("newtab_todos", []) or [])
+    )
+
+    # Favorites tiles (bookmarks + curated defaults)
+    tiles: list[str] = []
     if bookmarks:
-        bm_cards = "\n".join(
-            f'<a class="bm-card" href="{html.escape(b.url)}">'
-            f'<div>{html.escape(b.title)}</div>'
-            f'<span class="bm-url">{html.escape(b.url)}</span></a>'
-            for b in bookmarks
-        )
+        palette = ("#2563eb", "#7c3aed", "#059669", "#db2777", "#ea580c", "#0891b2", "#4f46e5", "#16a34a")
+        for i, bm in enumerate(bookmarks):
+            letter = (bm.title.strip()[:2] or "★").upper()
+            bg = palette[i % len(palette)]
+            tiles.append(
+                f'<a class="fav-tile" style="background:{bg};" href="{html.escape(bm.url)}" '
+                f'title="{html.escape(bm.title)}">{html.escape(letter)}</a>'
+            )
     else:
-        defaults = [
-            ("GitHub", "https://github.com"),
-            ("DuckDuckGo", "https://duckduckgo.com"),
-            ("Stack Overflow", "https://stackoverflow.com"),
-            ("Wikipedia", "https://en.wikipedia.org"),
-        ]
-        bm_cards = "\n".join(
-            f'<a class="bm-card" href="{url}"><div>{title}</div>'
-            f'<span class="bm-url">{url}</span></a>'
-            for title, url in defaults
+        for title, url, bg, icon in _DEFAULT_FAVORITES:
+            tiles.append(
+                f'<a class="fav-tile" style="background:{bg};" href="{url}" '
+                f'title="{title}">{icon}</a>'
+            )
+
+    # To-Do items
+    pending_count = sum(1 for t in todos if not t.get("done"))
+    todo_rows: list[str] = []
+    for idx, task in enumerate(todos):
+        text = html.escape(str(task.get("text", "")))
+        done = bool(task.get("done"))
+        cls = "todo-item done" if done else "todo-item"
+        mark = "☑" if done else "☐"
+        todo_rows.append(
+            f'<li class="{cls}">'
+            f'<a class="task-link" href="lfr://todo?action=toggle&idx={idx}">{mark} {text}</a>'
+            f'<a class="todo-del" href="lfr://todo?action=del&idx={idx}" title="Remove">×</a>'
+            f"</li>"
         )
+    todo_list_html = (
+        "".join(todo_rows)
+        if todo_rows
+        else '<li class="todo-item" style="opacity:0.75;">Inbox zero — add a task below</li>'
+    )
+
+    # Recently Visited
+    if recent_items:
+        recent_html = '<div class="recent-list">' + "".join(
+            f'<a class="recent-link" href="{html.escape(item.url)}" title="{html.escape(item.url)}">'
+            f"{html.escape(item.title or item.url)}</a>"
+            for item in recent_items
+        ) + "</div>"
+    else:
+        recent_html = '<div class="recent-empty">No recently visited sites</div>'
+
+    now = datetime.now()
+    day_name = now.strftime("%A").upper()
+    day_num = now.strftime("%d").lstrip("0") or "1"
+    month_name = now.strftime("%b").upper()
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>LFR — New Tab</title>
-<style>{_DARK_BASE_CSS}</style>
+<title>New Tab</title>
+<style>{_GLASS_NEWTAB_CSS}</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hero">
-      <div class="logo">LFR</div>
-      <div class="subtitle">Brave-Style Privacy Shield &bull; Self-Hosted SearXNG &bull; {rule_count:,} Active Rules</div>
-      <form class="search-form" onsubmit="event.preventDefault(); const q=document.getElementById('q').value.trim(); if(q) location.href='lfr://search?q='+encodeURIComponent(q);">
-        <input id="q" class="search-input" type="text" placeholder="Search privately with SearXNG or use !gh, !so, !yt..." autofocus />
-        <button class="search-btn" type="submit">Search</button>
-      </form>
-      <div class="chips">
-        <span class="chip" onclick="const i=document.getElementById('q'); i.value='!gh '; i.focus();">!gh GitHub</span>
-        <span class="chip" onclick="const i=document.getElementById('q'); i.value='!so '; i.focus();">!so StackOverflow</span>
-        <span class="chip" onclick="const i=document.getElementById('q'); i.value='!yt '; i.focus();">!yt YouTube</span>
+  <div class="scrim"></div>
+  <div class="canvas">
+    <section class="glass favorites-card">
+      <div class="card-title">Favorites</div>
+      <div class="fav-row">{"".join(tiles)}</div>
+    </section>
+
+    <section class="glass todo-card">
+      <div class="todo-head">
+        <div class="card-title">To do</div>
       </div>
-    </div>
+      <div class="todo-pills">
+        <span class="pill">All {len(todos)}</span>
+        <span class="pill">Inbox {pending_count}</span>
+      </div>
+      <ul class="todo-list">{todo_list_html}</ul>
+      <div class="todo-footer">
+        <form class="todo-add-form" onsubmit="event.preventDefault(); const v=document.getElementById('todo-in').value.trim(); if(v) location.href='lfr://todo?action=add&text='+encodeURIComponent(v);">
+          <input id="todo-in" class="todo-input" type="text" placeholder="Add task..." />
+          <button class="plus-circle" type="submit" title="Add Task">+</button>
+        </form>
+      </div>
+    </section>
 
-    <div class="stats-grid">
-      <div class="stat-card"><div class="stat-val">{blocked:,}</div><div class="stat-lbl">Trackers &amp; Ads Blocked</div></div>
-      <div class="stat-card"><div class="stat-val">{mb_saved:.2f} MB</div><div class="stat-lbl">Bandwidth Saved</div></div>
-      <div class="stat-card"><div class="stat-val">{params_stripped:,}</div><div class="stat-lbl">Tracking Params Stripped</div></div>
-      <div class="stat-card"><div class="stat-val">{https_upgrades:,}</div><div class="stat-lbl">HTTPS Upgrades</div></div>
-    </div>
+    <section class="glass recent-card">
+      <div class="card-title">Recently Visited</div>
+      {recent_html}
+    </section>
 
-    <div class="bookmarks">
-      <div class="section-title">Quick Access</div>
-      <div class="bm-grid">{bm_cards}</div>
+    <div class="bottom-right-wrap">
+      <section class="glass date-card">
+        <div class="date-day">{day_name}</div>
+        <div class="date-num">{day_num}</div>
+        <div class="date-month">{month_name}</div>
+      </section>
     </div>
+  </div>
+
+  <div class="glass dock-bar">
+    <form class="dock-search" onsubmit="event.preventDefault(); const q=document.getElementById('q').value.trim(); if(q) location.href='lfr://search?q='+encodeURIComponent(q);">
+      <span>⌕</span>
+      <input id="q" class="dock-input" type="text" placeholder="Search SearXNG (!gh, !so, !yt)..." />
+    </form>
+    <span class="shield-chip">🛡 {blocked:,} &bull; {mb_saved:.2f} MB &bull; {rule_count:,} rules</span>
+    <a class="wp-btn" href="lfr://pick-wallpaper" title="Choose custom background wallpaper">Wallpaper</a>
   </div>
 </body>
 </html>"""
@@ -240,13 +600,13 @@ def render_search_results_html(response: SearchResponse) -> str:
 <head>
 <meta charset="utf-8">
 <title>{safe_query} — LFR Search</title>
-<style>{_DARK_BASE_CSS}</style>
+<style>{_DARK_RESULTS_CSS}</style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
       <a class="topbar-logo" href="lfr://newtab">LFR</a>
-      <form class="search-form" style="margin:0;flex:1;" onsubmit="event.preventDefault(); const q=document.getElementById('q').value.trim(); if(q) location.href='lfr://search?q='+encodeURIComponent(q);">
+      <form class="search-form" onsubmit="event.preventDefault(); const q=document.getElementById('q').value.trim(); if(q) location.href='lfr://search?q='+encodeURIComponent(q);">
         <input id="q" class="search-input" type="text" value="{safe_query}" />
         <button class="search-btn" type="submit">Search</button>
       </form>
@@ -258,10 +618,10 @@ def render_search_results_html(response: SearchResponse) -> str:
 
 
 class LfrUrlSchemeHandler(QWebEngineUrlSchemeHandler):
-    """Serves lfr://newtab, lfr://search, and dispatches lfr://preview requests."""
+    """Serves lfr://newtab, lfr://wallpaper, lfr://todo, lfr://search, and lfr://preview."""
 
-    preview_requested = Signal(str, str)  # url, title
-    external_redirect_requested = Signal(str)
+    preview_requested = Signal(str, str)
+    wallpaper_pick_requested = Signal()
 
     def __init__(
         self,
@@ -286,6 +646,20 @@ class LfrUrlSchemeHandler(QWebEngineUrlSchemeHandler):
         host = url.host().lower()
         qs = parse_qs(url.query())
 
+        if host == "wallpaper":
+            self._serve_wallpaper(job)
+            return
+
+        if host == "pick-wallpaper":
+            self.wallpaper_pick_requested.emit()
+            job.fail(QWebEngineUrlRequestJob.Error.RequestAborted)
+            return
+
+        if host == "todo":
+            self._handle_todo_action(qs)
+            job.redirect(QUrl("lfr://newtab"))
+            return
+
         if host == "preview":
             target = (qs.get("url") or [""])[0]
             title = (qs.get("title") or ["Preview"])[0]
@@ -302,8 +676,7 @@ class LfrUrlSchemeHandler(QWebEngineUrlSchemeHandler):
                 return
             engine = self._get_engine()
             response = self._searxng.search(query, filter_engine=engine)
-            html_doc = render_search_results_html(response)
-            self._reply_html(job, html_doc)
+            self._reply_bytes(job, b"text/html; charset=utf-8", render_search_results_html(response).encode("utf-8"))
             return
 
         # Default: lfr://newtab
@@ -313,12 +686,45 @@ class LfrUrlSchemeHandler(QWebEngineUrlSchemeHandler):
             rule_count=engine.rule_count,
             db=self._db,
         )
-        self._reply_html(job, html_doc)
+        self._reply_bytes(job, b"text/html; charset=utf-8", html_doc.encode("utf-8"))
 
-    def _reply_html(self, job: QWebEngineUrlRequestJob, html_doc: str) -> None:
+    def _serve_wallpaper(self, job: QWebEngineUrlRequestJob) -> None:
+        custom = self._db.get_state("wallpaper_path", "")
+        path = Path(custom) if custom and Path(custom).is_file() else _default_wallpaper_path()
+        if not path.is_file():
+            job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
+            return
+        mime, _ = mimetypes.guess_type(str(path))
+        content_type = (mime or "image/jpeg").encode("ascii")
+        self._reply_bytes(job, content_type, path.read_bytes())
+
+    def _handle_todo_action(self, qs: dict[str, list[str]]) -> None:
+        action = (qs.get("action") or [""])[0]
+        todos: list[dict[str, object]] = list(self._db.get_state("newtab_todos", []) or [])
+        if action == "add":
+            text = (qs.get("text") or [""])[0].strip()
+            if text:
+                todos.append({"text": text, "done": False})
+        elif action == "toggle":
+            try:
+                idx = int((qs.get("idx") or ["-1"])[0])
+                if 0 <= idx < len(todos):
+                    todos[idx]["done"] = not bool(todos[idx].get("done"))
+            except ValueError:
+                pass
+        elif action == "del":
+            try:
+                idx = int((qs.get("idx") or ["-1"])[0])
+                if 0 <= idx < len(todos):
+                    todos.pop(idx)
+            except ValueError:
+                pass
+        self._db.set_state("newtab_todos", todos)
+
+    def _reply_bytes(self, job: QWebEngineUrlRequestJob, mime_type: bytes, data: bytes) -> None:
         buf = QBuffer(job)
-        buf.setData(html_doc.encode("utf-8"))
+        buf.setData(data)
         buf.open(QIODevice.OpenModeFlag.ReadOnly)
         self._buffers.append(buf)
         job.destroyed.connect(lambda: self._buffers.remove(buf) if buf in self._buffers else None)
-        job.reply(b"text/html; charset=utf-8", buf)
+        job.reply(mime_type, buf)

@@ -18,9 +18,10 @@ from lfr.privacy.injection import inject_cosmetic_into_page
 
 
 class LfrWebPage(QWebEnginePage):
-    """Custom QWebEnginePage intercepting lfr://preview and popup windows."""
+    """Custom QWebEnginePage intercepting lfr://preview, wallpaper picker, and popup windows."""
 
     preview_requested = Signal(str, str)
+    wallpaper_pick_requested = Signal()
     new_tab_requested = Signal(str)
 
     def acceptNavigationRequest(  # noqa: N802
@@ -29,13 +30,18 @@ class LfrWebPage(QWebEnginePage):
         nav_type: QWebEnginePage.NavigationType,
         is_main_frame: bool,
     ) -> bool:
-        if url.scheme().lower() == "lfr" and url.host().lower() == "preview":
-            qs = parse_qs(url.query())
-            target = (qs.get("url") or [""])[0]
-            title = (qs.get("title") or ["Preview"])[0]
-            if target:
-                self.preview_requested.emit(target, title)
-            return False
+        if url.scheme().lower() == "lfr":
+            host = url.host().lower()
+            if host == "preview":
+                qs = parse_qs(url.query())
+                target = (qs.get("url") or [""])[0]
+                title = (qs.get("title") or ["Preview"])[0]
+                if target:
+                    self.preview_requested.emit(target, title)
+                return False
+            if host == "pick-wallpaper":
+                self.wallpaper_pick_requested.emit()
+                return False
         return super().acceptNavigationRequest(url, nav_type, is_main_frame)
 
     def createWindow(self, window_type: QWebEnginePage.WebWindowType) -> QWebEnginePage:  # noqa: N802
@@ -67,6 +73,7 @@ class SplitTabPane(QWidget):
 
     active_state_changed = Signal()
     preview_requested = Signal(str, str)
+    wallpaper_pick_requested = Signal()
     new_tab_requested = Signal(str, str)  # url, container_id
     page_visited = Signal(str, str)  # url, title
 
@@ -129,6 +136,7 @@ class SplitTabPane(QWidget):
         view.setPage(page)
 
         page.preview_requested.connect(self.preview_requested.emit)
+        page.wallpaper_pick_requested.connect(self.wallpaper_pick_requested.emit)
         page.new_tab_requested.connect(
             lambda target: self.new_tab_requested.emit(target, self.container_spec.id)
         )

@@ -13,6 +13,7 @@ a = Analysis(
     datas=[
         ("searxng/settings.yml", "searxng"),
         ("searxng/docker-compose.yml", "searxng"),
+        ("lfr/assets", "lfr/assets"),
     ] + datas_r + datas_l,
     hiddenimports=[
         "adblockparser",

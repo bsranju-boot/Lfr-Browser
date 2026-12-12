@@ -6,7 +6,9 @@ from unittest.mock import Mock, patch
 
 from lfr.privacy.filter_lists import compile_filter_lines
 from lfr.search.domain_scorer import score_result_domain
+from lfr.search.pages import render_newtab_html
 from lfr.search.searxng_client import SearXNGClient, resolve_bang
+from lfr.storage.db import BrowserDatabase
 from lfr.ui.navbar import normalize_omnibox_input
 
 
@@ -65,3 +67,19 @@ def test_domain_scorer_and_searxng_client() -> None:
         assert len(res.results) == 2
         assert res.results[0].privacy.grade == "A"
         assert res.results[1].privacy.grade == "C"
+
+
+def test_glass_newtab_renders_widgets(tmp_path) -> None:
+    db = BrowserDatabase(tmp_path / "lfr.db")
+    db.set_state("newtab_todos", [{"text": "Verify glass UI", "done": False}])
+    html_doc = render_newtab_html(
+        stats={"blocked_count": 12, "mb_saved": 0.42},
+        rule_count=165814,
+        db=db,
+    )
+    assert "Favorites" in html_doc
+    assert "To do" in html_doc
+    assert "Recently Visited" in html_doc
+    assert "Verify glass UI" in html_doc
+    assert "lfr://wallpaper" in html_doc
+    db.close()
