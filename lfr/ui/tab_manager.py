@@ -1,4 +1,4 @@
-"""Detached QTabBar + QStackedWidget tab manager for tabs-in-titlebar browser chrome."""
+"""Detached QTabBar + QStackedWidget tab manager for aligned tabs-in-titlebar chrome."""
 
 from __future__ import annotations
 
@@ -23,12 +23,12 @@ from PySide6.QtWidgets import (
 from lfr.privacy.containers import CONTAINERS, ContainerRegistry
 from lfr.privacy.filter_lists import CompiledFilterEngine
 from lfr.storage.session import TabSnapshot
-from lfr.ui.icons import svg_icon
+from lfr.ui.icons import svg_icon, svg_pixmap
 from lfr.ui.split_pane import SplitTabPane
 
 
 class TopTabStrip(QWidget):
-    """Frameless top titlebar combining LFR badge, QTabBar, +Tab/containers, and window controls."""
+    """Frameless top titlebar combining LFR SVG logo, QTabBar, +Tab/containers, and window controls."""
 
     new_tab_requested = Signal(str)  # container_id
 
@@ -42,30 +42,36 @@ class TopTabStrip(QWidget):
         self.setFixedHeight(38)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(10, 0, 0, 0)
+        layout.setSpacing(2)
+
+        logo_icon = QLabel()
+        logo_icon.setPixmap(svg_pixmap("lfr_brand", "#587dff", 18))
+        logo_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(logo_icon, 0, Qt.AlignmentFlag.AlignVCenter)
 
         brand = QLabel("LFR")
         brand.setObjectName("BrandBadge")
-        layout.addWidget(brand)
+        layout.addWidget(brand, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # Tab bar expands across available width; empty area drags the window.
         self._tab_bar.setExpanding(False)
         self._tab_bar.setDrawBase(False)
+        self._tab_bar.setUsesScrollButtons(True)
         self._tab_bar.installEventFilter(self)
-        layout.addWidget(self._tab_bar)
+        layout.addWidget(self._tab_bar, 0, Qt.AlignmentFlag.AlignBottom)
 
         plus_btn = QPushButton()
         plus_btn.setObjectName("NewTabPlusBtn")
-        plus_btn.setIcon(svg_icon("plus", "#9aa4b2", 15))
-        plus_btn.setIconSize(QSize(15, 15))
+        plus_btn.setIcon(svg_icon("plus", "#9aa4b2", 16))
+        plus_btn.setIconSize(QSize(16, 16))
         plus_btn.setToolTip("New Tab (Ctrl+T)")
         plus_btn.clicked.connect(lambda: self.new_tab_requested.emit("default"))
-        layout.addWidget(plus_btn)
+        layout.addWidget(plus_btn, 0, Qt.AlignmentFlag.AlignVCenter)
 
         container_btn = QToolButton()
         container_btn.setObjectName("ContainerMenuBtn")
-        container_btn.setText("▾")
+        container_btn.setIcon(svg_icon("chevron_down", "#9aa4b2", 16))
+        container_btn.setIconSize(QSize(16, 16))
         container_btn.setToolTip("Open Isolated Container Tab")
         container_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         cmenu = QMenu(container_btn)
@@ -73,35 +79,43 @@ class TopTabStrip(QWidget):
             act = cmenu.addAction(f"New {spec.label} Tab")
             act.triggered.connect(lambda _=False, cid=spec.id: self.new_tab_requested.emit(cid))
         container_btn.setMenu(cmenu)
-        layout.addWidget(container_btn)
+        layout.addWidget(container_btn, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        # Stretchable drag spacer between tabs and window controls.
         layout.addStretch(1)
 
-        min_btn = QPushButton("—")
+        min_btn = QPushButton()
         min_btn.setProperty("class", "win-btn")
+        min_btn.setIcon(svg_icon("minus", "#9aa4b2", 16))
+        min_btn.setIconSize(QSize(16, 16))
+        min_btn.setToolTip("Minimize")
         min_btn.clicked.connect(window.showMinimized)
 
-        self._max_btn = QPushButton("□")
+        self._max_btn = QPushButton()
         self._max_btn.setProperty("class", "win-btn")
+        self._max_btn.setIcon(svg_icon("maximize", "#9aa4b2", 15))
+        self._max_btn.setIconSize(QSize(15, 15))
+        self._max_btn.setToolTip("Maximize / Restore")
         self._max_btn.clicked.connect(self._toggle_maximize)
 
-        close_btn = QPushButton("✕")
+        close_btn = QPushButton()
         close_btn.setObjectName("CloseBtn")
         close_btn.setProperty("class", "win-btn")
+        close_btn.setIcon(svg_icon("close", "#9aa4b2", 16))
+        close_btn.setIconSize(QSize(16, 16))
+        close_btn.setToolTip("Close")
         close_btn.clicked.connect(window.close)
 
-        layout.addWidget(min_btn)
-        layout.addWidget(self._max_btn)
-        layout.addWidget(close_btn)
+        layout.addWidget(min_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self._max_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(close_btn, 0, Qt.AlignmentFlag.AlignVCenter)
 
     def _toggle_maximize(self) -> None:
         if self._window.isMaximized():
             self._window.showNormal()
-            self._max_btn.setText("□")
+            self._max_btn.setIcon(svg_icon("maximize", "#9aa4b2", 15))
         else:
             self._window.showMaximized()
-            self._max_btn.setText("❐")
+            self._max_btn.setIcon(svg_icon("restore", "#9aa4b2", 15))
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         if watched is self._tab_bar and event.type() == QEvent.Type.MouseButtonDblClick:
@@ -120,7 +134,7 @@ class TopTabStrip(QWidget):
         if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             if self._window.isMaximized():
                 self._window.showNormal()
-                self._max_btn.setText("□")
+                self._max_btn.setIcon(svg_icon("maximize", "#9aa4b2", 15))
             self._window.move(event.globalPosition().toPoint() - self._drag_offset)
         super().mouseMoveEvent(event)
 
@@ -158,7 +172,7 @@ class BrowserTabWidget(QWidget):
         self.tab_bar = QTabBar(self)
         self.tab_bar.setTabsClosable(True)
         self.tab_bar.setMovable(True)
-        self.tab_bar.setIconSize(QSize(15, 15))
+        self.tab_bar.setIconSize(QSize(16, 16))
         self.tab_bar.setElideMode(Qt.TextElideMode.ElideRight)
 
         self.stack = QStackedWidget(self)
@@ -181,8 +195,6 @@ class BrowserTabWidget(QWidget):
         self._idle_timer.setInterval(60_000)
         self._idle_timer.timeout.connect(self.hibernate_idle_tabs)
         self._idle_timer.start()
-
-    # -- Compatibility API matching QTabWidget --------------------------------
 
     def count(self) -> int:
         return self.stack.count()
@@ -256,7 +268,7 @@ class BrowserTabWidget(QWidget):
 
         prefix = f"[{spec.label}] " if spec.id != "default" else ""
         idx = self.stack.addWidget(pane)
-        self.tab_bar.insertTab(idx, svg_icon("lfr_brand", spec.accent_color, 15), f"{prefix}New Tab")
+        self.tab_bar.insertTab(idx, svg_icon("lfr_brand", spec.accent_color, 16), f"{prefix}New Tab")
         self.tab_bar.setTabToolTip(idx, f"Container: {spec.label}")
         if switch_to:
             self.setCurrentIndex(idx)

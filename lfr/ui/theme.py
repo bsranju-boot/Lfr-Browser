@@ -8,25 +8,28 @@ QMainWindow, QWidget#RootContainer {
     font-size: 13px;
 }
 
-QWidget#TabCornerLeft, QWidget#TabCornerRight {
+QWidget#TabCornerLeft {
     background-color: #0b0c0e;
 }
 
 QLabel#BrandBadge {
-    color: #70a5fd;
-    font-weight: 800;
-    font-size: 12px;
-    letter-spacing: 1.5px;
-    padding: 0 10px 0 12px;
+    color: #e6edf3;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 1.4px;
+    padding: 0 8px 0 4px;
 }
 
 QPushButton.win-btn {
     background: transparent;
     border: none;
+    border-radius: 0px;
     color: #9aa4b2;
-    font-size: 12px;
-    min-width: 38px;
-    min-height: 36px;
+    min-width: 42px;
+    max-width: 42px;
+    min-height: 38px;
+    max-height: 38px;
+    padding: 0px;
 }
 QPushButton.win-btn:hover {
     background-color: #1c1f26;
@@ -40,10 +43,14 @@ QPushButton#CloseBtn:hover {
 QPushButton#NewTabPlusBtn, QToolButton#ContainerMenuBtn {
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     color: #9aa4b2;
-    padding: 5px 7px;
-    margin: 4px 2px;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0px;
+    margin: 0px 2px;
 }
 QPushButton#NewTabPlusBtn:hover, QToolButton#ContainerMenuBtn:hover {
     background-color: #1d2028;
@@ -51,6 +58,7 @@ QPushButton#NewTabPlusBtn:hover, QToolButton#ContainerMenuBtn:hover {
 }
 QToolButton#ContainerMenuBtn::menu-indicator {
     image: none;
+    width: 0px;
 }
 
 QTabWidget#BrowserTabs::pane {
@@ -59,6 +67,7 @@ QTabWidget#BrowserTabs::pane {
 }
 QTabBar {
     background-color: #0b0c0e;
+    qproperty-drawBase: 0;
 }
 QTabBar::tab {
     background-color: transparent;
@@ -67,10 +76,10 @@ QTabBar::tab {
     border-bottom: none;
     border-top-left-radius: 10px;
     border-top-right-radius: 10px;
-    padding: 7px 12px;
+    padding: 7px 10px 7px 10px;
     margin: 4px 2px 0 2px;
-    min-width: 130px;
-    max-width: 220px;
+    min-width: 96px;
+    max-width: 210px;
 }
 QTabBar::tab:selected {
     background-color: #111215;
@@ -91,7 +100,7 @@ QWidget#NavBar {
 QFrame#OmniboxShell {
     background-color: #08090b;
     border: 1px solid #262933;
-    border-radius: 16px;
+    border-radius: 17px;
 }
 QFrame#OmniboxShell:focus-within {
     border: 1.5px solid #587dff;
@@ -107,48 +116,37 @@ QLineEdit#Omnibox {
     selection-background-color: #264f9c;
 }
 
-QToolButton, QPushButton.nav-btn {
+QToolButton.nav-btn, QPushButton.nav-btn {
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 9px;
     color: #b4becb;
-    padding: 5px;
-    min-width: 28px;
-    min-height: 28px;
+    padding: 0px;
+    min-width: 34px;
+    max-width: 34px;
+    min-height: 34px;
+    max-height: 34px;
 }
-QToolButton:hover, QPushButton.nav-btn:hover {
+QToolButton.nav-btn:hover, QPushButton.nav-btn:hover {
     background-color: #1f222a;
     color: #ffffff;
 }
-QToolButton:checked, QPushButton.nav-btn:checked {
+QToolButton.nav-btn:checked, QPushButton.nav-btn:checked {
     background-color: rgba(88, 125, 255, 0.2);
     border-color: #587dff;
     color: #8ab4ff;
 }
 
-QPushButton#InlineShieldBtn {
-    background-color: rgba(63, 185, 80, 0.14);
-    border: 1px solid rgba(63, 185, 80, 0.34);
-    border-radius: 11px;
-    color: #7ee787;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 600;
-    min-height: 20px;
-}
-QPushButton#InlineShieldBtn:hover {
-    background-color: rgba(63, 185, 80, 0.25);
-}
-
 QPushButton#ShieldCounterBadge {
     background-color: rgba(88, 125, 255, 0.14);
     border: 1px solid rgba(88, 125, 255, 0.32);
-    border-radius: 10px;
+    border-radius: 11px;
     color: #9bb8ff;
-    padding: 3px 8px;
-    font-size: 11px;
+    padding: 0px 10px;
+    font-size: 12px;
     font-weight: 600;
-    min-height: 22px;
+    min-height: 30px;
+    max-height: 30px;
 }
 QPushButton#ShieldCounterBadge:hover {
     background-color: rgba(88, 125, 255, 0.26);

@@ -33,6 +33,7 @@ from lfr.storage.archiver import archive_page_to_markdown
 from lfr.storage.db import BrowserDatabase
 from lfr.storage.session import SessionStore
 from lfr.ui.dialogs import ExtensionsDialog, LibraryDialog
+from lfr.ui.icons import svg_icon
 from lfr.ui.navbar import NavBar
 from lfr.ui.preview_drawer import PreviewDrawer
 from lfr.ui.shield_popup import ShieldPopup
@@ -61,6 +62,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        self.setWindowIcon(svg_icon("lfr_brand", "#587dff", 24))
         self.resize(1380, 860)
         self.setStyleSheet(DARK_QSS)
 
@@ -113,14 +115,17 @@ class MainWindow(QMainWindow):
         # Row 3: Full-bleed Browser Viewport + Preview Drawer
         root_layout.addWidget(self._workspace_splitter, 1)
 
-        # Minimal bottom resize strip
-        grip_row = QHBoxLayout()
-        grip_row.setContentsMargins(10, 0, 2, 1)
+        # Bottom status bar with clean vertical padding so text is never clipped
+        status_bar = QWidget(self)
+        status_bar.setFixedHeight(22)
+        status_bar.setStyleSheet("background-color: #0b0c0e; border-top: 1px solid #191b22;")
+        grip_row = QHBoxLayout(status_bar)
+        grip_row.setContentsMargins(12, 0, 2, 0)
         self._status_lbl = QLabel("LFR Shield Active")
-        self._status_lbl.setStyleSheet("color: #6e7681; font-size: 11px;")
-        grip_row.addWidget(self._status_lbl, 1)
-        grip_row.addWidget(QSizeGrip(self))
-        root_layout.addLayout(grip_row)
+        self._status_lbl.setStyleSheet("color: #8b949e; font-size: 11px;")
+        grip_row.addWidget(self._status_lbl, 1, Qt.AlignmentFlag.AlignVCenter)
+        grip_row.addWidget(QSizeGrip(self), 0, Qt.AlignmentFlag.AlignBottom)
+        root_layout.addWidget(status_bar)
 
         self.setCentralWidget(root)
 

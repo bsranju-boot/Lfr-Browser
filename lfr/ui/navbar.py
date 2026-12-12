@@ -1,4 +1,4 @@
-"""Matte obsidian navigation bar with crisp SVG icons and glowing pill omnibox."""
+"""Matte obsidian navigation bar with uniform 20px Lucide-style SVG icons."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from lfr.search.searxng_client import resolve_bang
-from lfr.ui.icons import svg_icon
+from lfr.ui.icons import svg_icon, svg_pixmap
 
 
 def normalize_omnibox_input(raw_text: str) -> str:
@@ -45,7 +45,7 @@ def normalize_omnibox_input(raw_text: str) -> str:
 
 
 class NavBar(QWidget):
-    """Matte obsidian navigation toolbar with crisp SVG controls & pill omnibox."""
+    """Matte obsidian navigation toolbar with aligned 20px Lucide-style SVG controls."""
 
     back_clicked = Signal()
     forward_clicked = Signal()
@@ -65,10 +65,10 @@ class NavBar(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("NavBar")
-        self.setFixedHeight(44)
+        self.setFixedHeight(46)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 5, 10, 5)
+        layout.setContentsMargins(10, 6, 10, 6)
         layout.setSpacing(4)
 
         self.back_btn = self._make_icon_btn("back", "Back (Alt+Left)", self.back_clicked.emit)
@@ -78,22 +78,24 @@ class NavBar(QWidget):
             "bookmark", "Bookmark Current Page", self.bookmark_toggled.emit
         )
 
-        layout.addWidget(self.back_btn)
-        layout.addWidget(self.fwd_btn)
-        layout.addWidget(self.reload_btn)
-        layout.addWidget(self.bookmark_btn)
+        layout.addWidget(self.back_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self.fwd_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self.reload_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self.bookmark_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addSpacing(4)
 
-        # Wide pill-shaped omnibox with embedded Search + Shield icons
+        # Wide pill-shaped omnibox with embedded Search icon (single Shield button stays on right)
         omni_shell = QFrame(self)
         omni_shell.setObjectName("OmniboxShell")
-        omni_shell.setFixedHeight(32)
+        omni_shell.setFixedHeight(34)
         omni_layout = QHBoxLayout(omni_shell)
-        omni_layout.setContentsMargins(12, 0, 6, 0)
-        omni_layout.setSpacing(6)
+        omni_layout.setContentsMargins(14, 0, 12, 0)
+        omni_layout.setSpacing(8)
 
         search_lbl = QLabel()
-        search_lbl.setPixmap(svg_icon("search", "#7d8590", 14).pixmap(14, 14))
-        omni_layout.addWidget(search_lbl)
+        search_lbl.setPixmap(svg_pixmap("search", "#7d8590", 16))
+        search_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        omni_layout.addWidget(search_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self.omnibox = QLineEdit()
         self.omnibox.setObjectName("Omnibox")
@@ -105,67 +107,62 @@ class NavBar(QWidget):
         self._completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.omnibox.setCompleter(self._completer)
-        omni_layout.addWidget(self.omnibox, 1)
+        omni_layout.addWidget(self.omnibox, 1, Qt.AlignmentFlag.AlignVCenter)
 
-        inline_shield = QPushButton()
-        inline_shield.setObjectName("InlineShieldBtn")
-        inline_shield.setIcon(svg_icon("shield", "#7ee787", 13))
-        inline_shield.setIconSize(QSize(13, 13))
-        inline_shield.setText("Protected")
-        inline_shield.setToolTip("LFR Privacy Shield Active")
-        inline_shield.clicked.connect(self.shield_clicked.emit)
-        omni_layout.addWidget(inline_shield)
+        layout.addWidget(omni_shell, 1, Qt.AlignmentFlag.AlignVCenter)
+        layout.addSpacing(4)
 
-        layout.addWidget(omni_shell, 1)
-
-        # Compact icon-only action buttons with hover tooltips
+        # Aligned 20px SVG toolbar actions on the right
         self.split_btn = self._make_toggle_icon_btn(
-            "split", "Toggle Split-Screen Dual Panes (Ctrl+\\)", self.split_toggled.emit
+            "split", "Split View (Ctrl+\\)", self.split_toggled.emit
         )
         self.lite_btn = self._make_toggle_icon_btn(
-            "lite", "Lite Mode: Block Web Fonts & Autoplay Media", None
+            "lite", "Lite Mode (Block Fonts & Autoplay)", None
         )
         self.lite_btn.toggled.connect(self.lite_mode_toggled.emit)
 
         self.archive_btn = self._make_icon_btn(
-            "markdown", "One-Click Page-to-Markdown Offline Archiver", self.archive_clicked.emit
+            "markdown", "Save Page to Markdown", self.archive_clicked.emit
         )
         self.waterfall_btn = self._make_toggle_icon_btn(
-            "waterfall", "Real-Time Blocked-Tracker Waterfall Inspector", self.waterfall_toggled.emit
+            "waterfall", "Blocked-Tracker Waterfall Inspector", self.waterfall_toggled.emit
         )
 
-        self.shield_btn = QPushButton(" 0")
+        self.shield_btn = QPushButton("0")
         self.shield_btn.setObjectName("ShieldCounterBadge")
-        self.shield_btn.setIcon(svg_icon("shield", "#9bb8ff", 14))
-        self.shield_btn.setIconSize(QSize(14, 14))
-        self.shield_btn.setToolTip("Live Shield Popup & MB-Saved Counter")
+        self.shield_btn.setIcon(svg_icon("shield", "#9bb8ff", 18))
+        self.shield_btn.setIconSize(QSize(18, 18))
+        self.shield_btn.setToolTip("LFR Privacy Shield & Blocked Counter")
         self.shield_btn.clicked.connect(self.shield_clicked.emit)
 
         self.library_btn = self._make_icon_btn(
             "library", "History & Bookmarks Library", self.library_clicked.emit
         )
         self.ext_btn = self._make_icon_btn(
-            "extensions", "Unpacked Extensions (QWebEngineExtensionManager)", self.extensions_clicked.emit
+            "extensions", "Unpacked Extensions", self.extensions_clicked.emit
         )
         self.sleep_btn = self._make_icon_btn(
             "hibernate", "Hibernate Inactive Tabs", self.hibernate_clicked.emit
         )
 
-        layout.addWidget(self.split_btn)
-        layout.addWidget(self.lite_btn)
-        layout.addWidget(self.archive_btn)
-        layout.addWidget(self.waterfall_btn)
-        layout.addWidget(self.shield_btn)
-        layout.addWidget(self.library_btn)
-        layout.addWidget(self.ext_btn)
-        layout.addWidget(self.sleep_btn)
+        for widget in (
+            self.split_btn,
+            self.lite_btn,
+            self.archive_btn,
+            self.waterfall_btn,
+            self.shield_btn,
+            self.library_btn,
+            self.ext_btn,
+            self.sleep_btn,
+        ):
+            layout.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
 
     @staticmethod
     def _make_icon_btn(icon_name: str, tooltip: str, slot) -> QPushButton:
         btn = QPushButton()
         btn.setProperty("class", "nav-btn")
-        btn.setIcon(svg_icon(icon_name, "#b4becb", 16))
-        btn.setIconSize(QSize(16, 16))
+        btn.setIcon(svg_icon(icon_name, "#c9d1d9", 20))
+        btn.setIconSize(QSize(20, 20))
         btn.setToolTip(tooltip)
         if slot is not None:
             btn.clicked.connect(slot)
@@ -174,8 +171,9 @@ class NavBar(QWidget):
     @staticmethod
     def _make_toggle_icon_btn(icon_name: str, tooltip: str, slot) -> QToolButton:
         btn = QToolButton()
-        btn.setIcon(svg_icon(icon_name, "#b4becb", 16))
-        btn.setIconSize(QSize(16, 16))
+        btn.setProperty("class", "nav-btn")
+        btn.setIcon(svg_icon(icon_name, "#c9d1d9", 20))
+        btn.setIconSize(QSize(20, 20))
         btn.setCheckable(True)
         btn.setToolTip(tooltip)
         if slot is not None:
@@ -194,12 +192,12 @@ class NavBar(QWidget):
 
     def set_bookmarked(self, bookmarked: bool) -> None:
         if bookmarked:
-            self.bookmark_btn.setIcon(svg_icon("bookmark_filled", "#587dff", 16))
+            self.bookmark_btn.setIcon(svg_icon("bookmark_filled", "#587dff", 20))
         else:
-            self.bookmark_btn.setIcon(svg_icon("bookmark", "#b4becb", 16))
+            self.bookmark_btn.setIcon(svg_icon("bookmark", "#c9d1d9", 20))
 
     def set_shield_count(self, count: int) -> None:
-        self.shield_btn.setText(f" {count}")
+        self.shield_btn.setText(str(count))
 
     def update_autocomplete_suggestions(self, urls: list[str]) -> None:
         self._completer_model.setStringList(urls)
