@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from lfr import APP_NAME
@@ -31,10 +33,19 @@ def resolve_data_dir() -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="LFR Privacy Browser")
+    parser.add_argument(
+        "--screenshot",
+        type=Path,
+        default=None,
+        help="Capture window screenshot to path after load and exit.",
+    )
+    args, qt_args = parser.parse_known_args(argv)
+
     # Must register lfr:// before QApplication is created.
     register_lfr_url_scheme()
 
-    app = QApplication(argv or sys.argv)
+    app = QApplication([sys.argv[0], *qt_args])
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("LFR")
 
@@ -71,8 +82,21 @@ def main(argv: list[str] | None = None) -> int:
         cookie_policy=cookie_policy,
         container_registry=containers,
         scheme_handler=scheme_handler,
+        auto_download_filters=args.screenshot is None,
     )
     window.show()
+
+    if args.screenshot is not None:
+        out_path = args.screenshot
+
+        def _capture_and_quit() -> None:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            window.grab().save(str(out_path))
+            window.close()
+            app.quit()
+
+        QTimer.singleShot(2800, _capture_and_quit)
+
     return app.exec()
 
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from typing import Callable
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QIcon, QMouseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from lfr.privacy.containers import CONTAINERS, ContainerRegistry
 from lfr.privacy.filter_lists import CompiledFilterEngine
 from lfr.storage.session import TabSnapshot
+from lfr.ui.icons import svg_icon
 from lfr.ui.split_pane import SplitTabPane
 
 
@@ -54,8 +55,10 @@ class TopTabStrip(QWidget):
         self._tab_bar.installEventFilter(self)
         layout.addWidget(self._tab_bar)
 
-        plus_btn = QPushButton("+")
+        plus_btn = QPushButton()
         plus_btn.setObjectName("NewTabPlusBtn")
+        plus_btn.setIcon(svg_icon("plus", "#9aa4b2", 15))
+        plus_btn.setIconSize(QSize(15, 15))
         plus_btn.setToolTip("New Tab (Ctrl+T)")
         plus_btn.clicked.connect(lambda: self.new_tab_requested.emit("default"))
         layout.addWidget(plus_btn)
@@ -155,6 +158,7 @@ class BrowserTabWidget(QWidget):
         self.tab_bar = QTabBar(self)
         self.tab_bar.setTabsClosable(True)
         self.tab_bar.setMovable(True)
+        self.tab_bar.setIconSize(QSize(15, 15))
         self.tab_bar.setElideMode(Qt.TextElideMode.ElideRight)
 
         self.stack = QStackedWidget(self)
@@ -242,6 +246,7 @@ class BrowserTabWidget(QWidget):
             parent=self.stack,
         )
         pane.active_state_changed.connect(lambda p=pane: self._on_pane_state_changed(p))
+        pane.icon_changed.connect(lambda icon, p=pane: self._on_pane_icon_changed(p, icon))
         pane.preview_requested.connect(self.preview_requested.emit)
         pane.wallpaper_pick_requested.connect(self.wallpaper_pick_requested.emit)
         pane.new_tab_requested.connect(
@@ -251,7 +256,7 @@ class BrowserTabWidget(QWidget):
 
         prefix = f"[{spec.label}] " if spec.id != "default" else ""
         idx = self.stack.addWidget(pane)
-        self.tab_bar.insertTab(idx, f"{prefix}New Tab")
+        self.tab_bar.insertTab(idx, svg_icon("lfr_brand", spec.accent_color, 15), f"{prefix}New Tab")
         self.tab_bar.setTabToolTip(idx, f"Container: {spec.label}")
         if switch_to:
             self.setCurrentIndex(idx)
@@ -320,6 +325,11 @@ class BrowserTabWidget(QWidget):
         if pane is self.current_pane():
             self.active_tab_changed.emit(pane)
         self.session_dirty.emit()
+
+    def _on_pane_icon_changed(self, pane: SplitTabPane, icon: QIcon) -> None:
+        idx = self.indexOf(pane)
+        if idx >= 0 and not icon.isNull():
+            self.tab_bar.setTabIcon(idx, icon)
 
     def hibernate_idle_tabs(self, force_all_inactive: bool = False) -> int:
         now = time.time()

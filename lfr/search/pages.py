@@ -39,11 +39,10 @@ def _default_wallpaper_path() -> Path:
 
 _GLASS_NEWTAB_CSS = """
 :root {
-  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(185, 220, 255, 0.16));
-  --glass-border: rgba(255, 255, 255, 0.36);
-  --glass-shadow: 0 18px 44px rgba(8, 22, 48, 0.28);
+  --glass-bg: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.25);
+  --glass-shadow: 0 18px 42px rgba(6, 16, 36, 0.28);
   --text-light: #ffffff;
-  --text-soft: rgba(255, 255, 255, 0.82);
 }
 * { box-sizing: border-box; }
 html, body {
@@ -51,26 +50,26 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: auto;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--text-light);
 }
 body {
-  background: #1875c4 url('lfr://wallpaper') center center / cover no-repeat fixed;
+  background: #166cb8 url('lfr://wallpaper') center center / cover no-repeat fixed;
   position: relative;
 }
 .scrim {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at center, rgba(10, 28, 56, 0.04) 0%, rgba(8, 20, 44, 0.24) 100%);
+  background: radial-gradient(circle at center, rgba(10, 28, 56, 0.03) 0%, rgba(8, 20, 44, 0.22) 100%);
   pointer-events: none;
 }
 .canvas {
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 100%;
-  padding: 36px 48px 28px;
+  min-height: 100vh;
+  padding: 36px 46px 30px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr auto;
@@ -79,8 +78,8 @@ body {
 }
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   box-shadow: var(--glass-shadow);
@@ -88,15 +87,17 @@ body {
 .card-title {
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  color: rgba(255, 255, 255, 0.95);
   letter-spacing: 0.2px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
 }
 
 /* Top-Left: Favorites Glass Dock */
 .favorites-card {
+  grid-row: 1;
+  grid-column: 1;
   justify-self: start;
-  padding: 14px 18px 18px;
+  padding: 15px 18px 18px;
   max-width: 520px;
 }
 .fav-row {
@@ -107,33 +108,40 @@ body {
   margin-top: 12px;
 }
 .fav-tile {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: #fff;
+  color: #ffffff;
   font-weight: 700;
   font-size: 14px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.fav-tile svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 .fav-tile:hover {
-  transform: translateY(-2px) scale(1.06);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32);
 }
 
-/* Top-Right: To Do Glass Panel */
+/* Top-Right: To-Do Glass Widget */
 .todo-card {
+  grid-row: 1;
+  grid-column: 2;
   justify-self: end;
-  width: 315px;
-  min-height: 196px;
+  width: 324px;
+  min-height: 204px;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(145deg, rgba(22, 130, 224, 0.48), rgba(255, 255, 255, 0.2));
+  background: linear-gradient(145deg, rgba(24, 134, 224, 0.38), rgba(255, 255, 255, 0.14));
 }
 .todo-head {
   display: flex;
@@ -145,20 +153,26 @@ body {
   gap: 6px;
   margin-top: 8px;
 }
-.pill {
-  background: rgba(255, 255, 255, 0.24);
+.pill-btn {
+  background: rgba(255, 255, 255, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   font-size: 11px;
   font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+}
+.pill-btn.active {
+  background: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 .todo-list {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
   flex: 1;
-  max-height: 110px;
+  max-height: 112px;
   overflow-y: auto;
 }
 .todo-item {
@@ -179,51 +193,50 @@ body {
 }
 .todo-item.done a.task-link {
   text-decoration: line-through;
-  opacity: 0.6;
+  opacity: 0.62;
 }
 .todo-del {
   color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 14px;
   padding: 0 4px;
 }
 .todo-del:hover { color: #ffffff; }
 .todo-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
 }
 .todo-add-form {
   display: flex;
-  gap: 6px;
+  gap: 7px;
   flex: 1;
 }
 .todo-input {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  padding: 5px 11px;
+  padding: 6px 12px;
   color: #ffffff;
   font-size: 12px;
   outline: none;
 }
-.todo-input::placeholder { color: rgba(255, 255, 255, 0.75); }
+.todo-input::placeholder { color: rgba(255, 255, 255, 0.76); }
 .plus-circle {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
-.plus-circle:hover { background: rgba(255, 255, 255, 0.38); }
+.plus-circle:hover { background: rgba(255, 255, 255, 0.4); }
 
 /* Bottom-Left: Recently Visited Glass Card */
 .recent-card {
@@ -231,7 +244,7 @@ body {
   grid-column: 1;
   justify-self: start;
   align-self: end;
-  width: 215px;
+  width: 240px;
   min-height: 185px;
   padding: 16px;
   display: flex;
@@ -244,7 +257,7 @@ body {
   justify-content: center;
   text-align: center;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.74);
 }
 .recent-list {
   margin-top: 10px;
@@ -253,37 +266,81 @@ body {
   gap: 7px;
 }
 .recent-link {
-  display: block;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   text-decoration: none;
   font-size: 12px;
+}
+.recent-link span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .recent-link:hover { background: rgba(255, 255, 255, 0.26); }
+.recent-fav {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
 
-/* Bottom-Right: Date Card + Compact Glass Search/Shield Bar */
+/* Bottom-Right: Date Tile + Live Shield Pill + Change Wallpaper */
 .bottom-right-wrap {
   grid-row: 3;
   grid-column: 2;
   justify-self: end;
   align-self: end;
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  gap: 16px;
+  gap: 12px;
+}
+.bottom-right-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.shield-telemetry-pill {
+  padding: 12px 15px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 172px;
+  background: rgba(14, 34, 64, 0.34);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.shield-pill-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  opacity: 0.92;
+}
+.shield-pill-metrics {
+  font-size: 14px;
+  font-weight: 700;
+}
+.shield-pill-sub {
+  font-size: 11px;
+  opacity: 0.82;
 }
 .date-card {
   width: 158px;
-  height: 164px;
+  height: 162px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: linear-gradient(155deg, rgba(24, 152, 240, 0.68), rgba(168, 222, 255, 0.34));
+  background: linear-gradient(155deg, rgba(24, 152, 240, 0.56), rgba(255, 255, 255, 0.16));
 }
 .date-day {
   font-size: 11px;
@@ -305,56 +362,38 @@ body {
   text-transform: uppercase;
   opacity: 0.92;
 }
-
-.dock-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  min-width: 540px;
-  max-width: 680px;
-}
-.dock-search {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.dock-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-size: 13.5px;
-  outline: none;
-}
-.dock-input::placeholder { color: rgba(255, 255, 255, 0.78); }
-.shield-chip {
-  background: rgba(16, 26, 44, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 .wp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #ffffff;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(16, 26, 44, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 .wp-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+@media (max-width: 820px) {
+  .canvas {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    padding: 20px;
+  }
+  .favorites-card, .todo-card, .recent-card, .bottom-right-wrap {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+    width: auto;
+    align-items: flex-start;
+  }
+  .bottom-right-row { flex-wrap: wrap; }
+}
 """
 
 _DARK_RESULTS_CSS = """
@@ -420,13 +459,54 @@ a:hover { text-decoration: underline; }
 """
 
 _DEFAULT_FAVORITES: tuple[tuple[str, str, str, str], ...] = (
-    ("YouTube", "https://www.youtube.com", "#ff0033", "▶"),
-    ("GitHub", "https://github.com", "#1f2328", "GH"),
-    ("Stack Overflow", "https://stackoverflow.com", "#f48024", "SO"),
-    ("DuckDuckGo", "https://duckduckgo.com", "#de5833", "DDG"),
-    ("Wikipedia", "https://en.wikipedia.org", "#2c3e50", "W"),
-    ("Reddit", "https://www.reddit.com", "#ff4500", "R"),
-    ("X", "https://x.com", "#0f1419", "𝕏"),
+    (
+        "YouTube",
+        "https://www.youtube.com",
+        "linear-gradient(135deg, #ff1e3c, #c9001b)",
+        '<svg viewBox="0 0 24 24" fill="#fff"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28.4 28.4 0 0 0 2 12a28.4 28.4 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28.4 28.4 0 0 0 22 12a28.4 28.4 0 0 0-.4-4.8zM10 15.2V8.8l5.6 3.2-5.6 3.2z"/></svg>',
+    ),
+    (
+        "GitHub",
+        "https://github.com",
+        "linear-gradient(135deg, #2b3137, #161b22)",
+        '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.09.68-.22.68-.49v-1.72c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.38-2.22-.26-4.55-1.14-4.55-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.33 4.8-4.56 5.05.36.32.68.94.68 1.9v2.82c0 .27.18.59.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/></svg>',
+    ),
+    (
+        "Instagram",
+        "https://www.instagram.com",
+        "linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af)",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg>',
+    ),
+    (
+        "ChatGPT",
+        "https://chatgpt.com",
+        "linear-gradient(135deg, #10a37f, #0b7a5e)",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 3a4.5 4.5 0 0 1 3.9 2.25A4.5 4.5 0 0 1 19.8 12a4.5 4.5 0 0 1-3.9 6.75A4.5 4.5 0 0 1 8.1 18.75 4.5 4.5 0 0 1 4.2 12 4.5 4.5 0 0 1 8.1 5.25 4.5 4.5 0 0 1 12 3z"/><circle cx="12" cy="12" r="2.2"/></svg>',
+    ),
+    (
+        "Gemini",
+        "https://gemini.google.com",
+        "linear-gradient(135deg, #4285f4, #9b72cb)",
+        '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z"/></svg>',
+    ),
+    (
+        "WhatsApp",
+        "https://web.whatsapp.com",
+        "linear-gradient(135deg, #25d366, #128c7e)",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M9.5 9.2c.2-.4.5-.4.8-.4h.6c.2 0 .4.1.5.4l.7 1.6c.1.2.1.5-.1.7l-.5.6a6.4 6.4 0 0 0 2.9 2.9l.6-.5c.2-.2.5-.2.7-.1l1.6.7c.3.1.4.3.4.5v.6c0 .3 0 .6-.4.8-.6.4-1.8.6-3.7-.3-1.9-.9-3.6-2.6-4.5-4.5-.9-1.9-.7-3.1-.3-3.7z" fill="#fff" stroke="none"/></svg>',
+    ),
+    (
+        "X",
+        "https://x.com",
+        "linear-gradient(135deg, #1f242c, #090b0f)",
+        '<svg viewBox="0 0 24 24" fill="#fff"><path d="M18.2 3h3l-6.6 7.5L22.3 21h-6l-4.7-6.2L6.2 21h-3l7-8L2 3h6.2l4.3 5.7L18.2 3zm-1 16h1.7L7.1 4.9H5.3L17.2 19z"/></svg>',
+    ),
+    (
+        "Stack Overflow",
+        "https://stackoverflow.com",
+        "linear-gradient(135deg, #f48024, #d9640c)",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 14v5h14v-5"/><line x1="8" y1="16" x2="16" y2="16"/><line x1="8.4" y1="12.6" x2="16.2" y2="14"/><line x1="9.6" y1="9.3" x2="17" y2="12.2"/><line x1="12" y1="6" x2="18.2" y2="10.4"/></svg>',
+    ),
 )
 
 
@@ -444,25 +524,27 @@ def render_newtab_html(
         [] if db.is_closed else (db.get_state("newtab_todos", []) or [])
     )
 
-    # Favorites tiles (bookmarks + curated defaults)
     tiles: list[str] = []
+    for title, url, bg, svg in _DEFAULT_FAVORITES:
+        tiles.append(
+            f'<a class="fav-tile" style="background:{bg};" href="{url}" '
+            f'title="{title}">{svg}</a>'
+        )
     if bookmarks:
-        palette = ("#2563eb", "#7c3aed", "#059669", "#db2777", "#ea580c", "#0891b2", "#4f46e5", "#16a34a")
-        for i, bm in enumerate(bookmarks):
+        palette = (
+            "linear-gradient(135deg,#2563eb,#1d4ed8)",
+            "linear-gradient(135deg,#7c3aed,#5b21b6)",
+            "linear-gradient(135deg,#059669,#047857)",
+            "linear-gradient(135deg,#db2777,#be185d)",
+        )
+        for i, bm in enumerate(bookmarks[:4]):
             letter = (bm.title.strip()[:2] or "★").upper()
             bg = palette[i % len(palette)]
             tiles.append(
                 f'<a class="fav-tile" style="background:{bg};" href="{html.escape(bm.url)}" '
                 f'title="{html.escape(bm.title)}">{html.escape(letter)}</a>'
             )
-    else:
-        for title, url, bg, icon in _DEFAULT_FAVORITES:
-            tiles.append(
-                f'<a class="fav-tile" style="background:{bg};" href="{url}" '
-                f'title="{title}">{icon}</a>'
-            )
 
-    # To-Do items
     pending_count = sum(1 for t in todos if not t.get("done"))
     todo_rows: list[str] = []
     for idx, task in enumerate(todos):
@@ -471,7 +553,7 @@ def render_newtab_html(
         cls = "todo-item done" if done else "todo-item"
         mark = "☑" if done else "☐"
         todo_rows.append(
-            f'<li class="{cls}">'
+            f'<li class="{cls}" data-done="{"1" if done else "0"}">'
             f'<a class="task-link" href="lfr://todo?action=toggle&idx={idx}">{mark} {text}</a>'
             f'<a class="todo-del" href="lfr://todo?action=del&idx={idx}" title="Remove">×</a>'
             f"</li>"
@@ -482,13 +564,17 @@ def render_newtab_html(
         else '<li class="todo-item" style="opacity:0.75;">Inbox zero — add a task below</li>'
     )
 
-    # Recently Visited
     if recent_items:
-        recent_html = '<div class="recent-list">' + "".join(
-            f'<a class="recent-link" href="{html.escape(item.url)}" title="{html.escape(item.url)}">'
-            f"{html.escape(item.title or item.url)}</a>"
-            for item in recent_items
-        ) + "</div>"
+        recent_links: list[str] = []
+        for item in recent_items:
+            host = (urlparse(item.url).hostname or "").lower()
+            fav_src = f"https://www.google.com/s2/favicons?domain={quote_plus(host)}&sz=32"
+            recent_links.append(
+                f'<a class="recent-link" href="{html.escape(item.url)}" title="{html.escape(item.url)}">'
+                f'<img class="recent-fav" src="{fav_src}" onerror="this.style.display=\'none\'" alt="" />'
+                f'<span>{html.escape(item.title or host or item.url)}</span></a>'
+            )
+        recent_html = '<div class="recent-list">' + "".join(recent_links) + "</div>"
     else:
         recent_html = '<div class="recent-empty">No recently visited sites</div>'
 
@@ -517,10 +603,10 @@ def render_newtab_html(
         <div class="card-title">To do</div>
       </div>
       <div class="todo-pills">
-        <span class="pill">All {len(todos)}</span>
-        <span class="pill">Inbox {pending_count}</span>
+        <button type="button" class="pill-btn active" onclick="filterTodos('all', this)">All {len(todos)}</button>
+        <button type="button" class="pill-btn" onclick="filterTodos('inbox', this)">Inbox {pending_count}</button>
       </div>
-      <ul class="todo-list">{todo_list_html}</ul>
+      <ul class="todo-list" id="todo-list">{todo_list_html}</ul>
       <div class="todo-footer">
         <form class="todo-add-form" onsubmit="event.preventDefault(); const v=document.getElementById('todo-in').value.trim(); if(v) location.href='lfr://todo?action=add&text='+encodeURIComponent(v);">
           <input id="todo-in" class="todo-input" type="text" placeholder="Add task..." />
@@ -535,22 +621,39 @@ def render_newtab_html(
     </section>
 
     <div class="bottom-right-wrap">
-      <section class="glass date-card">
-        <div class="date-day">{day_name}</div>
-        <div class="date-num">{day_num}</div>
-        <div class="date-month">{month_name}</div>
-      </section>
+      <div class="bottom-right-row">
+        <section class="glass shield-telemetry-pill">
+          <div class="shield-pill-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7ee787" stroke-width="2.2"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.8 8 11.4 4.6-1.6 8-6.3 8-11.4v-6L12 2z"/></svg>
+            <span>LFR Shield</span>
+          </div>
+          <div class="shield-pill-metrics">{blocked:,} Blocked</div>
+          <div class="shield-pill-sub">{mb_saved:.2f} MB saved &bull; {rule_count:,} rules</div>
+        </section>
+
+        <section class="glass date-card">
+          <div class="date-day">{day_name}</div>
+          <div class="date-num">{day_num}</div>
+          <div class="date-month">{month_name}</div>
+        </section>
+      </div>
+      <a class="wp-btn" href="lfr://pick-wallpaper" title="Choose custom background wallpaper">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Change Wallpaper</span>
+      </a>
     </div>
   </div>
 
-  <div class="glass dock-bar">
-    <form class="dock-search" onsubmit="event.preventDefault(); const q=document.getElementById('q').value.trim(); if(q) location.href='lfr://search?q='+encodeURIComponent(q);">
-      <span>⌕</span>
-      <input id="q" class="dock-input" type="text" placeholder="Search SearXNG (!gh, !so, !yt)..." />
-    </form>
-    <span class="shield-chip">🛡 {blocked:,} &bull; {mb_saved:.2f} MB &bull; {rule_count:,} rules</span>
-    <a class="wp-btn" href="lfr://pick-wallpaper" title="Choose custom background wallpaper">Wallpaper</a>
-  </div>
+  <script>
+    function filterTodos(mode, btn) {{
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#todo-list .todo-item').forEach(li => {{
+        if (!li.hasAttribute('data-done')) return;
+        li.style.display = (mode === 'inbox' && li.getAttribute('data-done') === '1') ? 'none' : 'flex';
+      }});
+    }}
+  </script>
 </body>
 </html>"""
 

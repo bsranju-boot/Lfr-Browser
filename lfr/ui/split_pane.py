@@ -7,7 +7,7 @@ from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QFocusEvent
+from PySide6.QtGui import QFocusEvent, QIcon
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QLabel, QPushButton, QSplitter, QVBoxLayout, QWidget
@@ -72,6 +72,7 @@ class SplitTabPane(QWidget):
     """Tab body supporting single or split-screen dual QWebEngineView panes and hibernation."""
 
     active_state_changed = Signal()
+    icon_changed = Signal(object)  # QIcon
     preview_requested = Signal(str, str)
     wallpaper_pick_requested = Signal()
     new_tab_requested = Signal(str, str)  # url, container_id
@@ -143,6 +144,7 @@ class SplitTabPane(QWidget):
         view.activated.connect(self._set_active_view)
         view.urlChanged.connect(lambda _u, v=view: self._on_view_url_changed(v))
         view.titleChanged.connect(lambda _t, v=view: self._on_view_title_changed(v))
+        view.iconChanged.connect(lambda icon, v=view: self._on_view_icon_changed(v, icon))
         view.loadFinished.connect(lambda ok, v=view: self._on_load_finished(v, ok))
         view.load(QUrl(url))
         return view
@@ -227,6 +229,10 @@ class SplitTabPane(QWidget):
             self._saved_secondary_title = view.title()
         if view is self.active_view():
             self.active_state_changed.emit()
+
+    def _on_view_icon_changed(self, view: LfrWebView, icon: QIcon) -> None:
+        if view is self.primary_view and not icon.isNull():
+            self.icon_changed.emit(icon)
 
     def _on_load_finished(self, view: LfrWebView, ok: bool) -> None:
         if not ok:
